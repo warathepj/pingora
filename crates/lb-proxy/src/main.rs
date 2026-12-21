@@ -3,7 +3,7 @@ use axum::{
     extract::{Request, State},
     http::StatusCode,
     response::Response,
-    routing::any,
+    routing::{any, get},
     Router,
 };
 use reqwest::Client;
@@ -38,7 +38,11 @@ async fn main() {
         client,
     };
 
-    let app = Router::new().route("/*path", any(proxy_handler)).with_state(state);
+    let app = Router::new()
+        .route("/health", get(health))
+        .route("/metrics", get(metrics))
+        .route("/*path", any(proxy_handler))
+        .with_state(state);
 
     let addr = "127.0.0.1:8081";
     println!("Edge Proxy (Reverse Proxy + LB) listening on http://{addr}");
@@ -87,4 +91,12 @@ async fn proxy_handler(State(st): State<ProxyState>, req: Request) -> Response {
         .status(StatusCode::BAD_GATEWAY)
         .body(Body::from("All backends unavailable"))
         .unwrap()
+}
+
+async fn health() -> StatusCode {
+    StatusCode::OK
+}
+
+async fn metrics(State(st): State<ProxyState>) -> (StatusCode, String) {
+    (StatusCode::OK, format!("backends={}\n", st.backends.len()))
 }

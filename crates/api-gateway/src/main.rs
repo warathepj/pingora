@@ -3,7 +3,7 @@ use axum::{
     extract::{Request, State},
     http::{HeaderMap, StatusCode},
     response::Response,
-    routing::any,
+    routing::{any, get},
     Router,
 };
 use reqwest::Client;
@@ -40,6 +40,8 @@ async fn main() {
 
     let app = Router::new()
         .route("/api/*path", any(gateway_handler))
+        .route("/health", get(health))
+        .route("/metrics", get(metrics))
         .with_state(state);
 
     let addr = "127.0.0.1:8080";
@@ -124,4 +126,13 @@ async fn allow_request(st: &GatewayState, client_id: &str) -> bool {
     } else {
         false
     }
+}
+
+async fn health() -> StatusCode {
+    StatusCode::OK
+}
+
+async fn metrics(State(st): State<GatewayState>) -> (StatusCode, String) {
+    let map = st.buckets.lock().await;
+    (StatusCode::OK, format!("clients={}\n", map.len()))
 }

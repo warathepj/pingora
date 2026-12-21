@@ -25,6 +25,7 @@ async fn main() {
 
     let app = Router::new()
         .route("/health", get(health))
+        .route("/metrics", get(metrics))
         .route("/orders", get(orders))
         .route("/users", get(users))
         .with_state(state);
@@ -60,4 +61,8 @@ async fn users(State(st): State<AppState>) -> Json<Reply> {
         instance_id: st.instance_id,
         data: "alice, bob".into(),
     })
+}
+
+async fn metrics(State(st): State<AppState>) -> (StatusCode, String) {
+    (StatusCode::OK, format!("instance_id={}\n", st.instance_id))
 }
